@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Calculadora de Osmolaridad para Corredores</title>
+<link rel="icon" href="favicon.ico">
+<style>
+  :root{
+    --bg:#0b0f14; --card:#131a22; --muted:#8fa3b0; --text:#e6edf3;
+    --green:#1f8a70; --amber:#d4a106; --red:#b3261e; --blue:#3b82f6;
+    --border:#1f2833;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif;line-height:1.35;}
+  .wrap{max-width:1100px;margin:24px auto;padding:0 16px;}
+  h1{font-size:1.6rem;margin:0 0 12px 0}
+  .grid{display:grid;grid-template-columns:1.2fr 0.8fr;gap:16px}
+  @media (max-width: 920px){ .grid{grid-template-columns:1fr} }
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:0 6px 24px rgba(0,0,0,.25);}
+  .stack{display:grid;gap:10px}
+  label{font-size:.9rem;color:var(--muted);display:block;margin-bottom:4px}
+  input[type="number"], select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#0f141b;color:var(--text)}
+  .row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  @media (max-width: 700px){ .row{grid-template-columns:1fr 1fr} }
+  .hr{height:1px;background:var(--border);margin:10px 0}
+  .kpi{display:flex;justify-content:space-between;align-items:center;padding:6px 0}
+  .kpi .label{color:var(--muted)}
+  .kpi .value{font-weight:700}
+  .badge{display:inline-block;padding:6px 10px;border-radius:999px;font-weight:600;border:1px solid transparent}
+  .green{background:rgba(31,138,112,.15);color:#9be6d3;border-color:rgba(31,138,112,.5)}
+  .amber{background:rgba(212,161,6,.15);color:#ffe08a;border-color:rgba(212,161,6,.5)}
+  .red{background:rgba(179,38,30,.15);color:#ffb4a9;border-color:rgba(179,38,30,.5)}
+  .btns{display:flex;flex-wrap:wrap;gap:8px}
+  .btn{background:var(--blue);border:none;color:#fff;padding:8px 12px;border-radius:10px;cursor:pointer}
+  .muted{color:var(--muted);font-size:.9rem}
+  .warn{border-color:#b3261e}
+  a, a:visited{color:#9cc2ff;text-decoration:none}
+  .foot{margin-top:10px;font-size:.85rem;color:var(--muted)}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Calculadora de Osmolaridad para Corredores</h1>
+
+    <!-- Bloque principal: mezclas y resultados -->
+    <div class="grid">
+      <div class="card">
+        <div class="stack">
+          <div class="row">
+            <div><label>Glucosa (g)</label><input type="number" id="glu" value="40" min="0" step="1"></div>
+            <div><label>Fructosa (g)</label><input type="number" id="fru" value="20" min="0" step="1"></div>
+            <div><label>Maltodextrina (g)</label><input type="number" id="mal" value="40" min="0" step="1"></div>
+          </div>
+          <div class="row">
+            <div><label>Sacarosa (g)</label><input type="number" id="suc" value="0" min="0" step="1"></div>
+            <div><label>Sodio (mg/L)</label><input type="number" id="na" value="500" min="0" step="25"></div>
+            <div><label>Volumen (L)</label><input type="number" id="vol" value="1" min="0.1" step="0.1"></div>
+          </div>
+          <div class="hr"></div>
+          <div class="muted">Coeficientes y umbrales (opcional)</div>
+          <div class="row">
+            <div><label>k Glucosa</label><input type="number" id="kG" value="55" step="1"></div>
+            <div><label>k Fructosa</label><input type="number" id="kF" value="55" step="1"></div>
+            <div><label>k Malto</label><input type="number" id="kM" value="28" step="1"></div>
+          </div>
+          <div class="row">
+            <div><label>k Sacarosa</label><input type="number" id="kS" value="55" step="1"></div>
+            <div><label>ISO bajo (mOsm/L)</label><input type="number" id="isoL" value="200" step="1"></div>
+            <div><label>ISO alto (mOsm/L)</label><input type="number" id="isoH" value="295" step="1"></div>
+          </div>
+          <div class="hr"></div>
+          <div class="btns">
+            <button class="btn" onclick="preset('ultra')">Ultra/Calor (hipotónica alta energía)</button>
+            <button class="btn" onclick="preset('iso')">Isotónica clásica</button>
+            <button class="btn" onclick="preset('post')">Post-ejercicio (hipertónica)</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" id="outCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <h3 style="margin:0">Resultados</h3>
+          <span id="badge" class="badge amber">Isotónica</span>
+        </div>
+        <div class="hr"></div>
+        <div class="kpi"><span class="label">Osmolaridad</span><span class="value" id="osm">—</span></div>
+        <div class="kpi"><span class="label">% CHO</span><span class="value" id="pct">—</span></div>
+        <div class="kpi"><span class="label">g CHO/L</span><span class="value" id="gpl">—</span></div>
+        <div class="kpi"><span class="label">Osm CHO</span><span class="value" id="osmCHO">—</span></div>
+        <div class="kpi"><span class="label">Osm Na</span><span class="value" id="osmNa">—</span></div>
+        <div class="hr"></div>
+        <div class="muted"><b>Riesgo:</b> <span id="risk">—</span></div>
+        <div id="warn"></div>
+        <div class="foot">Tip: guarda este archivo y ábrelo en tu navegador, o publícalo en GitHub Pages.</div>
+      </div>
+    </div>
+
+    <!-- Módulo: Plan por hora con calor/humedad -->
+    <div class="card" style="margin-top:16px;">
+      <h3 style="margin-top:0;">Plan por hora: viabilidad hídrica + osmolaridad</h3>
+
+      <div class="row">
+        <div>
+          <label>Tasa de sudoración (L/h)</label>
+          <input type="number" id="sweat" value="1.0" min="0.2" step="0.1">
+        </div>
+        <div>
+          <label>Objetivo CHO (g/h)</label>
+          <input type="number" id="targetCho" value="90" min="0" step="5">
+        </div>
+        <div>
+          <label>Bebida (L/h)</label>
+          <input type="number" id="drinkLph" value="1.0" min="0.2" step="0.1">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>% CHO desde bebida</label>
+          <input type="number" id="drinkShare" value="80" min="0" max="100" step="5">
+        </div>
+        <div>
+          <label>Sodio en bebida (mg/L)</label>
+          <input type="number" id="naPlan" value="600" min="0" step="25">
+        </div>
+        <div>
+          <label>Mezcla CHO (k efectivo)</label>
+          <select id="mixK">
+            <option value="55">Glucosa+Fructosa 2:1 (k≈55)</option>
+            <option value="40">Malto+Fructosa 1:0.8 (k≈40)</option>
+            <option value="28">Maltodextrina (k≈28)</option>
+            <option value="10">HBCD / Amilopectina (k≈10)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Temperatura ambiente (°C)</label>
+          <input type="number" id="tempC" value="28" min="0" step="0.5">
+        </div>
+        <div>
+          <label>Humedad relativa (%)</label>
+          <input type="number" id="rh" value="60" min="0" max="100" step="1">
+        </div>
+        <div>
+          <label>—</label>
+          <div class="muted">La recomendación de L/h se ajusta al calor (Heat Index).</div>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+      <div id="planOut" class="small">—</div>
+    </div>
+
+  </div>
+
+<script>
+function val(id){ return parseFloat(document.getElementById(id).value) || 0; }
+
+function calcular(){
+  const gG = val('glu'), gF = val('fru'), gM = val('mal'), gS = val('suc');
+  const Na = Math.max(0, val('na')), V = Math.max(1e-6, val('vol'));
+  const kG = val('kG'), kF = val('kF'), kM = val('kM'), kS = val('kS');
+  const isoL = val('isoL'), isoH = val('isoH');
+
+  const pctG = gG / (10*V);
+  const pctF = gF / (10*V);
+  const pctM = gM / (10*V);
+  const pctS = gS / (10*V);
+
+  const osmCHO = pctG*kG + pctF*kF + pctM*kM + pctS*kS;
+  const osmNa = 2 * (Na / 23.0);
+  const osmTot = osmCHO + osmNa;
+
+  const gTotal = gG + gF + gM + gS;
+  const gPerL = gTotal / V;
+  const pctCHO = gPerL / 10.0;
+
+  let clasif = "Isotónica", badgeClass = "amber";
+  if (osmTot < isoL){ clasif = "Hipotónica"; badgeClass = "green"; }
+  else if (osmTot > isoH){ clasif = "Hipertónica"; badgeClass = "red"; }
+
+  let riesgo = "";
+  if (osmTot > isoH){
+    riesgo = "Riesgo GI / vaciado gástrico lento; fracciona tomas, agua aparte o úsala post-ejercicio.";
+  } else if (osmTot < isoL && Na < 300){
+    riesgo = "Riesgo de hiponatremia dilucional en >2–3 h; sube sodio a 500–700 mg/L.";
+  } else if (osmTot < isoL){
+    riesgo = "Muy hidratante; vigila CHO/h y asegura 500–700 mg/L de sodio en calor/sudor alto.";
+  } else {
+    riesgo = "Equilibrada para la mayoría de esfuerzos; ajusta CHO/h y sodio según calor e intensidad.";
+  }
+
+  document.getElementById('osm').textContent = osmTot.toFixed(1) + " mOsm/L";
+  document.getElementById('pct').textContent = pctCHO.toFixed(2) + " %";
+  document.getElementById('gpl').textContent = Math.round(gPerL) + " g/L";
+  document.getElementById('osmCHO').textContent = osmCHO.toFixed(1) + " mOsm/L";
+  document.getElementById('osmNa').textContent = osmNa.toFixed(1) + " mOsm/L";
+  document.getElementById('risk').textContent = riesgo;
+
+  const badge = document.getElementById('badge');
+  badge.textContent = clasif;
+  badge.className = "badge " + badgeClass;
+
+  const warn = document.getElementById('warn');
+  let msgs = [];
+  if (V <= 0) msgs.push("⚠️ Volumen debe ser > 0 L.");
+  if (Na < 0) msgs.push("⚠️ Sodio no puede ser negativo.");
+  if ([gG,gF,gM,gS].some(x => x < 0)) msgs.push("⚠️ Gramajes no pueden ser negativos.");
+  warn.innerHTML = msgs.length ? '<div class="card warn" style="margin-top:10px;">'+msgs.join(" | ")+'</div>' : "";
+}
+
+// Heat Index + riesgo térmico
+function heatIndexC(Tc, RH){
+  const Tf = Tc * 9/5 + 32;
+  if (Tf < 80 || RH < 40){
+    return Tc;
+  }
+  const HI_F = -42.379 + 2.04901523*Tf + 10.14333127*RH
+              - 0.22475541*Tf*RH - 0.00683783*Tf*Tf - 0.05481717*RH*RH
+              + 0.00122874*Tf*Tf*RH + 0.00085282*Tf*RH*RH - 0.00000199*Tf*Tf*RH*RH;
+  return (HI_F - 32) * 5/9;
+}
+
+function heatRiskLabel(hiC){
+  if (hiC < 26.7) return {label: "Bajo", color:"green", factor: 0.00};
+  if (hiC < 32.2) return {label: "Precaución", color:"amber", factor: 0.10};
+  if (hiC < 40.6) return {label: "Precaución extrema", color:"amber", factor: 0.15};
+  if (hiC < 54.4) return {label: "Peligro", color:"red", factor: 0.20};
+  return               {label: "Peligro extremo", color:"red", factor: 0.25};
+}
+
+// Plan por hora con ajustes por calor/humedad
+function planViabilidad(){
+  const sweat = Math.max(0, parseFloat(document.getElementById('sweat').value)||0);
+  const target = Math.max(0, parseFloat(document.getElementById('targetCho').value)||0);
+  const drinkL = Math.max(0.1, parseFloat(document.getElementById('drinkLph').value)||0.1);
+  const share  = Math.min(100, Math.max(0, parseFloat(document.getElementById('drinkShare').value)||0));
+  const naL    = Math.max(0, parseFloat(document.getElementById('naPlan').value)||0);
+  const kEff   = Math.max(1, parseFloat(document.getElementById('mixK').value)||40);
+
+  const Tc = Math.max(-20, parseFloat(document.getElementById('tempC').value)||0);
+  const RH = Math.min(100, Math.max(0, parseFloat(document.getElementById('rh').value)||0));
+  const hiC = heatIndexC(Tc, RH);
+  const heat = heatRiskLabel(hiC);
+
+  const choDrink_h = target * (share/100);
+  const gPerL      = choDrink_h / drinkL;
+  const pctCHO     = gPerL / 10.0;
+
+  const osmCHO = kEff * pctCHO;
+  const osmNa  = 2 * (naL / 23.0);
+  const osmTot = osmCHO + osmNa;
+
+  let clasif = "Isotónica";
+  if (osmTot < 200) clasif = "Hipotónica";
+  else if (osmTot > 295) clasif = "Hipertónica";
+
+  const recDrink = Math.max(0, sweat * (1 + heat.factor));
+
+  let flags = [];
+  if (drinkL > sweat + 0.2) flags.push("Posible sobrehidratación: bebes más de lo que sudas.");
+  if (drinkL < sweat - 0.2) flags.push("Posible deshidratación: bebes menos de lo que sudas.");
+  if (drinkL < recDrink - 0.1) flags.push(`Con el calor actual (${heat.label}), recomienda ~${recDrink.toFixed(2)} L/h.`);
+
+  if (pctCHO >= 10 && kEff >= 40) flags.push("Concentración alta (≥10%) con k elevado: riesgo GI.");
+  else if (pctCHO > 8 && kEff >= 40) flags.push("Concentración 8–10% con k elevado: precaución GI.");
+
+  if ((sweat >= 0.9 || heat.factor >= 0.15) && naL < 600) flags.push("Sodio bajo para el contexto: sube a 600–900 mg/L.");
+
+  const badge = (txt, color) => `<span class="badge ${color}">${txt}</span>`;
+  const lines = [
+    `<b>Resumen plan</b> ${badge(heat.label, heat.color)} (HI ≈ ${hiC.toFixed(1)} °C / T ${Tc.toFixed(1)} °C, HR ${RH.toFixed(0)}%)`,
+    `• CHO desde bebida: <b>${choDrink_h.toFixed(0)} g/h</b> (de ${target.toFixed(0)} g/h totales)`,
+    `• Bebida: <b>${drinkL.toFixed(2)} L/h</b>  |  Sudor: <b>${sweat.toFixed(2)} L/h</b>  |  Recomendado con calor: <b>${recDrink.toFixed(2)} L/h</b>`,
+    `• Concentración: <b>${Math.round(gPerL)} g/L</b>  (${pctCHO.toFixed(2)} %)`,
+    `• Osm bebida: <b>${osmTot.toFixed(0)} mOsm/L</b>  → <b>${clasif}</b>`,
+    `• Desglose: Osm CHO = ${osmCHO.toFixed(0)},  Osm Na = ${osmNa.toFixed(0)} (con ${naL} mg/L)`
+  ];
+  if (flags.length){
+    lines.push(`<div class="hr"></div><b>Avisos:</b> ${flags.map(x=>`<span>• ${x}</span>`).join(" &nbsp;|&nbsp; ")}`);
+  } else {
+    lines.push(`<div class="hr"></div><b>OK:</b> Plan viable a priori (ajusta según tolerancia y condiciones).`);
+  }
+
+  document.getElementById('planOut').innerHTML = lines.join("<br>");
+}
+
+// Eventos
+document.addEventListener('input', (e)=>{
+  if(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')){
+    calcular();
+    planViabilidad();
+  }
+});
+
+function preset(type){
+  if (type === 'ultra'){
+    document.getElementById('glu').value = 0;
+    document.getElementById('fru').value = 40;
+    document.getElementById('mal').value = 60;
+    document.getElementById('suc').value = 0;
+    document.getElementById('na').value = 600;
+    document.getElementById('vol').value = 1.0;
+  } else if (type === 'iso'){
+    document.getElementById('glu').value = 40;
+    document.getElementById('fru').value = 20;
+    document.getElementById('mal').value = 0;
+    document.getElementById('suc').value = 0;
+    document.getElementById('na').value = 500;
+    document.getElementById('vol').value = 1.0;
+  } else {
+    document.getElementById('glu').value = 60;
+    document.getElementById('fru').value = 0;
+    document.getElementById('mal').value = 60;
+    document.getElementById('suc').value = 0;
+    document.getElementById('na').value = 600;
+    document.getElementById('vol').value = 1.0;
+  }
+  calcular();
+  planViabilidad();
+}
+
+calcular();
+planViabilidad();
+</script>
+</body>
+</html>

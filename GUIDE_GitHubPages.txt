@@ -1,0 +1,41 @@
+# Guía única para publicar tu app en GitHub Pages
+
+## 1) Prepara el repositorio
+- Entra a https://github.com e inicia sesión.
+- Crea un repo nuevo (**Public**) llamado, por ejemplo: `Osmolaridad-HC`.
+
+## 2) Sube los archivos (raíz del repo)
+- Arrastra **index.html** y **favicon.ico** a “Upload files”.
+- Haz **Commit changes**.
+
+Estructura esperada:
+```
+Osmolaridad-HC/
+ ├─ index.html
+ └─ favicon.ico
+```
+
+## 3) Activa GitHub Pages
+- Ve a **Settings → Pages**.
+- En **Build and deployment**:
+  - **Source**: *Deploy from a branch*
+  - **Branch**: `main`
+  - **Folder**: `/ (root)`
+  - Pulsa **Save**.
+
+## 4) Abre tu URL pública
+En unos 30–90 s, tu sitio estará en:
+```
+https://TU_USUARIO.github.io/Osmolaridad-HC/
+```
+(usa tu usuario real de GitHub).
+
+## 5) Actualizar la app
+- Edita `index.html` en tu equipo.
+- Vuelve a **Upload files** con el mismo nombre de archivo.
+- GitHub Pages se actualiza solo.
+
+## Notas
+- El módulo “Plan por hora” calcula osmolaridad y viabilidad hídrica con **sudoración**, **CHO/h**, **Na**, y **estrés térmico** (Heat Index por temperatura y humedad).
+- Recomendación de L/h = sudoración × (1 + factor por calor).
+- Umbrales: Hipo <200 | Iso 200–295 | Hiper >295 mOsm/L.
